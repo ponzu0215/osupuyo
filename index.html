@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ぷよぷよ</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:linear-gradient(160deg,#fff8e8 0%,#ffe4b8 50%,#ffd4e8 100%);
+  display:flex;justify-content:center;align-items:center;
+  min-height:100vh;font-family:'Yu Gothic','Hiragino Kaku Gothic Pro','Segoe UI',sans-serif;
+  color:#3a2010;user-select:none}
+
+/* ── TOP SCREEN ── */
+#top-screen{text-align:center}
+#top-screen h1{font-size:60px;font-weight:900;letter-spacing:5px;margin-bottom:12px;
+  background:linear-gradient(135deg,#e74c3c,#f1a40f,#2ecc71,#3498db);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(2px 3px 0 rgba(0,0,0,.12))}
+#top-screen p{color:#d08040;margin-bottom:44px;font-size:15px;font-weight:bold}
+.mode-btn{
+  background:#fff;border:3px solid #f0a030;color:#d06010;
+  padding:20px 50px;border-radius:22px;font-size:22px;font-weight:bold;
+  cursor:pointer;margin:0 12px;transition:all .18s;
+  box-shadow:0 5px 0 #d08020,0 7px 16px rgba(0,0,0,.13)}
+.mode-btn:hover{background:#fff8e8;transform:translateY(-3px) scale(1.04);
+  box-shadow:0 8px 0 #d08020,0 10px 20px rgba(0,0,0,.14)}
+
+/* ── 1P CONTAINER ── */
+#game-1p{display:none;flex-direction:column;align-items:center;gap:0}
+.container{display:flex;gap:18px;align-items:flex-start}
+
+/* ── SIDE PANEL ── */
+.side{display:flex;flex-direction:column;gap:10px;width:128px}
+.box{
+  background:#fff;border:2.5px solid #f0a030;border-radius:16px;padding:10px 12px;
+  box-shadow:0 4px 0 #d08020,0 5px 10px rgba(0,0,0,.08)}
+.box-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:#f08028;margin-bottom:5px;font-weight:bold}
+.box-value{font-size:24px;font-weight:bold;color:#3a2010;word-break:break-all}
+.ojama-display{font-size:18px;color:#b08060}
+canvas{display:block;border:3px solid #f0a030;border-radius:10px;
+  box-shadow:0 5px 0 #d08020,0 7px 18px rgba(0,0,0,.14)}
+#next-canvas,#next-canvas-m,#next-p1,#next-p2{border:none;box-shadow:none}
+.controls{line-height:1.85}
+.controls .key{color:#e07020;font-size:11px;font-weight:bold}
+.controls .desc{color:#c09060;font-size:10px;margin-left:3px}
+#mute-btn{
+  width:100%;background:#fff;border:2.5px solid #f0a030;
+  color:#d06010;padding:7px;border-radius:14px;font-size:12px;
+  font-weight:bold;cursor:pointer;box-shadow:0 3px 0 #d08020}
+#mute-btn:hover{background:#fff8e8}
+
+/* ── OVERLAY ── */
+.overlay{position:fixed;inset:0;background:rgba(255,235,200,.88);
+  display:none;justify-content:center;align-items:center;z-index:20}
+.overlay.show{display:flex}
+.modal{
+  background:#fff;border:3px solid #f0a030;border-radius:22px;
+  padding:44px 54px;text-align:center;
+  box-shadow:0 8px 0 #d08020,0 12px 32px rgba(0,0,0,.16)}
+.modal h2{font-size:36px;margin-bottom:10px;color:#3a2010}
+.modal .sub{color:#b08060;margin-bottom:28px;font-size:17px}
+.retry-btn{
+  background:#f06030;border:none;color:#fff;padding:13px 36px;
+  border-radius:16px;font-size:15px;font-weight:bold;cursor:pointer;margin:6px;
+  box-shadow:0 4px 0 #c03010}
+.retry-btn:hover{background:#e04020;transform:translateY(-1px)}
+.home-btn{
+  background:#fff;border:2.5px solid #f0a030;color:#d06010;padding:13px 36px;
+  border-radius:16px;font-size:15px;font-weight:bold;cursor:pointer;margin:6px;
+  box-shadow:0 4px 0 #d08020}
+.home-btn:hover{background:#fff8e8;transform:translateY(-1px)}
+.win-p1{color:#e74c3c}.win-p2{color:#3498db}.win-draw{color:#e07020}
+
+/* ── TOUCH BUTTONS (共通) ── */
+.tc-btn{
+  width:54px;height:54px;
+  background:#fff;border:2.5px solid #f0a030;
+  border-radius:14px;font-size:22px;cursor:pointer;
+  box-shadow:0 3px 0 #d08020;color:#d06010;font-weight:bold;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  display:flex;align-items:center;justify-content:center}
+.tc-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #d08020}
+.tc-btn.pause{font-size:18px;background:#fff3e0}
+.tc-btn.mute {font-size:14px;background:#f0fff0}
+.touch-pad{display:flex;justify-content:center;margin-top:14px}
+.tc-row{display:flex;gap:8px;justify-content:center}
+
+/* ── 1P MOBILE ── */
+@media(max-width:520px){
+  body{align-items:flex-start;padding:8px 0}
+  .side{display:none}
+  .side-mobile-strip{display:flex!important}
+}
+@media(min-width:521px){
+  .side-mobile-strip{display:none!important}
+}
+.side-mobile-strip{
+  display:none;flex-direction:row;gap:8px;
+  justify-content:center;align-items:center;
+  margin-bottom:6px;flex-wrap:wrap}
+
+/* ══════════════════════════════════════
+   2P face-to-face layout
+══════════════════════════════════════ */
+#game-2p{
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  padding:4px 0;
+  width:100%}
+
+/* P2エリア全体を180度回転 */
+.p2-area{
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  width:100%;
+  transform:rotate(180deg)}
+
+/* フィールド横並び行 */
+.fields-row-2p{
+  display:flex;align-items:flex-start;gap:4px}
+
+/* P2フィールドだけ個別に180度回転 */
+#field-p2{transform:rotate(180deg)}
+
+/* VSパネル */
+.vs-panel{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;width:40px;height:336px;gap:6px}
+.vs-text-2p{font-size:22px;font-weight:900;color:#f06030;
+  text-shadow:2px 2px 0 #ffd080}
+.vs-oj{font-size:14px;font-weight:bold;line-height:1.2;text-align:center}
+.vs-lbl{font-size:8px;color:#c09060}
+
+/* 情報バー */
+.info-bar{
+  display:flex;align-items:center;gap:8px;
+  width:376px;max-width:100%;
+  background:#fff;border:2px solid #f0a030;
+  border-radius:12px;padding:5px 8px}
+.ib-next{display:flex;flex-direction:column;align-items:center;gap:2px}
+.ib-lbl{font-size:8px;color:#f08028;font-weight:bold;letter-spacing:1px;text-transform:uppercase}
+.ib-stats{display:flex;flex:1;gap:4px;justify-content:space-around}
+.ib-item{display:flex;flex-direction:column;align-items:center;gap:1px}
+.ib-val{font-size:16px;font-weight:bold;color:#3a2010}
+.ib-oj{font-size:13px;color:#b08060}
+
+/* コントロール行 */
+.ctrl-row{
+  display:flex;gap:7px;justify-content:center;
+  width:100%}
+</style>
+</head>
+<body>
+
+<!-- ══════════ TOP SCREEN ══════════ -->
+<div id="top-screen">
+  <h1>ぷよぷよ</h1>
+  <p>モードを選んでください</p>
+  <button class="mode-btn" onclick="startGame('1p')">🎮 1人用</button>
+  <button class="mode-btn" onclick="startGame('2p')">👥 2人対戦</button>
+</div>
+
+<!-- ══════════ 1P GAME ══════════ -->
+<div id="game-1p">
+  <!-- モバイル用コンパクトヘッダー -->
+  <div class="side-mobile-strip">
+    <div class="box" style="padding:6px 10px">
+      <div class="box-label">NEXT</div>
+      <canvas id="next-canvas-m" width="64" height="64"></canvas>
+    </div>
+    <div class="box" style="padding:6px 10px">
+      <div class="box-label">SCORE</div>
+      <div class="box-value" id="score-1p-m" style="font-size:18px">0</div>
+    </div>
+    <div class="box" style="padding:6px 10px">
+      <div class="box-label">CHAIN</div>
+      <div class="box-value" id="chain-1p-m" style="font-size:18px">0</div>
+    </div>
+    <button id="mute-btn-m" onclick="toggleMute()"
+      style="background:#fff;border:2.5px solid #f0a030;color:#d06010;
+             padding:7px 12px;border-radius:14px;font-size:12px;
+             font-weight:bold;cursor:pointer;box-shadow:0 3px 0 #d08020">♪ ON</button>
+  </div>
+  <!-- デスクトップ用横並び -->
+  <div style="display:flex;gap:18px;align-items:flex-start">
+    <div class="side">
+      <div class="box"><div class="box-label">NEXT</div>
+        <canvas id="next-canvas" width="108" height="108"></canvas></div>
+      <div class="box"><div class="box-label">SCORE</div>
+        <div class="box-value" id="score-1p">0</div></div>
+      <div class="box"><div class="box-label">CHAIN</div>
+        <div class="box-value" id="chain-1p">0</div></div>
+      <button id="mute-btn" onclick="toggleMute()">♪ ON</button>
+      <div class="box controls">
+        <div class="box-label">CONTROLS</div>
+        <div><span class="key">← →</span><span class="desc">移動</span></div>
+        <div><span class="key">↓</span><span class="desc">ソフトドロップ</span></div>
+        <div><span class="key">BkSp</span><span class="desc">左回転</span></div>
+        <div><span class="key">Space</span><span class="desc">右回転</span></div>
+        <div><span class="key">P</span><span class="desc">一時停止</span></div>
+      </div>
+    </div>
+    <canvas id="field-1p" width="288" height="576"></canvas>
+  </div>
+  <!-- 1Pタッチボタン -->
+  <div class="touch-pad">
+    <div class="tc-row">
+      <button class="tc-btn" id="tc-left">◀</button>
+      <button class="tc-btn" id="tc-rotL">↺</button>
+      <button class="tc-btn" id="tc-down">▼</button>
+      <button class="tc-btn" id="tc-rotR">↻</button>
+      <button class="tc-btn" id="tc-right">▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 2P GAME (face-to-face) ══════════
+  画面上：P2エリア（180度回転 → P2目線で読める）
+  画面下：P1エリア（通常）
+════════════════════════════════════════════════ -->
+<div id="game-2p">
+
+  <!-- ▼ P2エリア（上部・180度回転） ▼ -->
+  <div class="p2-area">
+
+    <!-- P2 コントロール -->
+    <div class="ctrl-row">
+      <button class="tc-btn" id="tc2-left">◀</button>
+      <button class="tc-btn" id="tc2-rotL">↺</button>
+      <button class="tc-btn" id="tc2-down">▼</button>
+      <button class="tc-btn" id="tc2-rotR">↻</button>
+      <button class="tc-btn" id="tc2-right">▶</button>
+      <button class="tc-btn pause" id="tc2-pause" onclick="togglePause()">⏸</button>
+      <button class="tc-btn mute"  id="tc2-mute"  onclick="toggleMute()">♪ON</button>
+    </div>
+
+    <!-- P2 情報バー -->
+    <div class="info-bar">
+      <div class="ib-next">
+        <div class="ib-lbl">NEXT</div>
+        <canvas id="next-p2" width="60" height="60"></canvas>
+      </div>
+      <div class="ib-stats">
+        <div class="ib-item">
+          <div class="ib-lbl">SCORE</div>
+          <div class="ib-val" id="score-p2">0</div>
+        </div>
+        <div class="ib-item">
+          <div class="ib-lbl">CHAIN</div>
+          <div class="ib-val" id="chain-p2">0</div>
+        </div>
+        <div class="ib-item">
+          <div class="ib-lbl">OJAMA</div>
+          <div class="ib-oj" id="ojama-p2">0</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /p2-area -->
+
+  <!-- ▼ フィールド横並び（P1左・P2右、P2フィールドのみ回転） ▼ -->
+  <div class="fields-row-2p">
+    <canvas id="field-p1" width="168" height="336"></canvas>
+
+    <div class="vs-panel">
+      <div class="vs-oj" style="color:#3498db">
+        <div class="vs-lbl">P2→P1</div>
+        <div id="oj-p2">0</div>
+      </div>
+      <div class="vs-text-2p">VS</div>
+      <div class="vs-oj" style="color:#e74c3c">
+        <div class="vs-lbl">P1→P2</div>
+        <div id="oj-p1">0</div>
+      </div>
+    </div>
+
+    <canvas id="field-p2" width="168" height="336"></canvas>
+  </div>
+
+  <!-- ▼ P1情報バー ▼ -->
+  <div class="info-bar">
+    <div class="ib-next">
+      <div class="ib-lbl">NEXT</div>
+      <canvas id="next-p1" width="60" height="60"></canvas>
+    </div>
+    <div class="ib-stats">
+      <div class="ib-item">
+        <div class="ib-lbl">SCORE</div>
+        <div class="ib-val" id="score-p1">0</div>
+      </div>
+      <div class="ib-item">
+        <div class="ib-lbl">CHAIN</div>
+        <div class="ib-val" id="chain-p1">0</div>
+      </div>
+      <div class="ib-item">
+        <div class="ib-lbl">OJAMA</div>
+        <div class="ib-oj" id="ojama-p1">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ▼ P1 コントロール ▼ -->
+  <div class="ctrl-row">
+    <button class="tc-btn" id="tc1-left">◀</button>
+    <button class="tc-btn" id="tc1-rotL">↺</button>
+    <button class="tc-btn" id="tc1-down">▼</button>
+    <button class="tc-btn" id="tc1-rotR">↻</button>
+    <button class="tc-btn" id="tc1-right">▶</button>
+    <button class="tc-btn pause" id="tc1-pause" onclick="togglePause()">⏸</button>
+    <button class="tc-btn mute"  id="tc1-mute"  onclick="toggleMute()">♪ON</button>
+  </div>
+
+</div><!-- /game-2p -->
+
+<!-- ゲームオーバー / 勝敗 -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="ov-title">GAME OVER</h2>
+    <div class="sub" id="ov-sub"></div>
+    <button class="retry-btn" onclick="retryGame()">もう一度</button>
+    <button class="home-btn" onclick="goHome()">タイトルへ</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// 定数
+// ══════════════════════════════════════════════
+const ROWS=14, COLS=6, VS=2, VIS_ROWS=12;
+const OJAMA_ID=6, OJAMA_RATE=70;
+const CHAIN_POWER=[0,0,8,16,32,64,96,128,160,192,224,256,288];
+const COLOR_BONUS=[0,0,3,6,12,24];
+const GROUP_BONUS=[0,0,0,0,0,2,3,4,5,6,7,10,10];
+
+const CELL_1P=48, CELL_2P=28;   // 2P: 6×28=168px でiPhone横幅に収まる
+const C_FILL =['','#d46020','#d4a030','#d05010','#3a9a3a','','#e8e8d8'];
+const C_EDGE =['','#c0392b','#2980b9','#27ae60','#d4ac0d','','#888888'];
+const C_SHINE=['','#ff9a8a','#90d8ff','#c9f6ca','#fff59d','','#eeeeee'];
+const CHAIN_COL=['','#f06010','#e8c010','#e03040','#9020e0','#d020a0','#1070e0'];
+
+// ══════════════════════════════════════════════
+// GameState (Python ぷよよ.py の JS 移植)
+// ══════════════════════════════════════════════
+class GameState {
+  constructor(){
+    this.field=Array.from({length:ROWS},()=>new Array(COLS).fill(0));
+    this.score=0; this.gameOver=false; this.chain=0;
+    this.lastSteps=[]; this.justLanded=false;
+    this.lastAttack=0; this.ojamaQueue=0;
+    this.current=this._spawn(); this.nextPiece=this._spawn();
+  }
+  _spawn(){
+    return{main:Math.floor(Math.random()*4)+1,sub:Math.floor(Math.random()*4)+1,row:1,col:2,rot:0};
+  }
+  _subPos(p){
+    const[dr,dc]=[[-1,0],[0,1],[1,0],[0,-1]][p.rot];
+    return[p.row+dr,p.col+dc];
+  }
+  _valid(p){
+    const{row:r,col:c}=p;
+    if(c<0||c>=COLS||r>=ROWS) return false;
+    if(r>=0&&this.field[r][c]) return false;
+    const[sr,sc]=this._subPos(p);
+    if(sc<0||sc>=COLS||sr>=ROWS) return false;
+    if(sr>=0&&this.field[sr][sc]) return false;
+    return true;
+  }
+  moveLeft() { const p={...this.current,col:this.current.col-1}; if(this._valid(p))this.current=p; }
+  moveRight(){ const p={...this.current,col:this.current.col+1}; if(this._valid(p))this.current=p; }
+  moveDown(){
+    const p={...this.current,row:this.current.row+1};
+    if(this._valid(p)){this.current=p;return true;}
+    this._land(); return false;
+  }
+  hardDrop(){ while(this.moveDown()){} }
+  _tryRotate(rot){
+    const p={...this.current,rot:((rot%4)+4)%4};
+    for(const[dr,dc]of[[0,0],[0,-1],[0,1],[-1,0],[-1,-1],[-1,1]]){
+      const pk={...p,row:p.row+dr,col:p.col+dc};
+      if(this._valid(pk)){this.current=pk;return;}
+    }
+  }
+  rotateRight(){this._tryRotate(this.current.rot+1);}
+  rotateLeft() {this._tryRotate(this.current.rot-1);}
+  _gravity(){
+    for(let c=0;c<COLS;c++){
+      const col=[];
+      for(let r=0;r<ROWS;r++) if(this.field[r][c]) col.push(this.field[r][c]);
+      const off=ROWS-col.length;
+      for(let r=0;r<ROWS;r++) this.field[r][c]=r>=off?col[r-off]:0;
+    }
+  }
+  _bfs(row,col,visited){
+    const color=this.field[row][col];
+    if(color===OJAMA_ID) return[];
+    const stack=[[row,col]],group=[];
+    while(stack.length){
+      const[r,c]=stack.pop(), key=r*COLS+c;
+      if(visited.has(key)) continue;
+      if(r<0||r>=ROWS||c<0||c>=COLS) continue;
+      if(this.field[r][c]!==color) continue;
+      visited.add(key); group.push([r,c]);
+      stack.push([r+1,c],[r-1,c],[r,c+1],[r,c-1]);
+    }
+    return group;
+  }
+  _process(){
+    while(true){
+      const visited=new Set(),toClear=[],colors=new Set();
+      for(let r=0;r<ROWS;r++)
+        for(let c=0;c<COLS;c++)
+          if(this.field[r][c]&&this.field[r][c]!==OJAMA_ID&&!visited.has(r*COLS+c)){
+            const grp=this._bfs(r,c,visited);
+            if(grp.length>=4){toClear.push(...grp);colors.add(this.field[r][c]);}
+          }
+      if(!toClear.length) break;
+      const clearSet=new Set(toClear.map(([r,c])=>r*COLS+c));
+      for(const[r,c]of[...toClear])
+        for(const[dr,dc]of[[-1,0],[1,0],[0,-1],[0,1]]){
+          const nr=r+dr,nc=c+dc;
+          if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&this.field[nr][nc]===OJAMA_ID&&!clearSet.has(nr*COLS+nc)){
+            toClear.push([nr,nc]); clearSet.add(nr*COLS+nc);
+          }
+        }
+      this.chain++;
+      const snap=this.field.map(row=>[...row]);
+      const n=toClear.filter(([r,c])=>snap[r][c]!==OJAMA_ID).length;
+      const cp=CHAIN_POWER[Math.min(this.chain,CHAIN_POWER.length-1)];
+      const cb=COLOR_BONUS[Math.min(colors.size,COLOR_BONUS.length-1)];
+      const gb=GROUP_BONUS[Math.min(n,GROUP_BONUS.length-1)];
+      const earned=n*10*Math.max(1,cp+cb+gb);
+      this.score+=earned; this.lastAttack+=earned;
+      for(const[r,c]of toClear) this.field[r][c]=0;
+      this._gravity();
+      this.lastSteps.push({chain_num:this.chain,cleared:toClear,snap});
+    }
+  }
+  _dropOjama(){
+    let count=Math.min(this.ojamaQueue,30); this.ojamaQueue-=count; let dropped=0;
+    while(dropped<count){
+      let placed=0;
+      for(let c=0;c<COLS&&dropped<count;c++)
+        for(let r=ROWS-1;r>=VS;r--)
+          if(!this.field[r][c]){this.field[r][c]=OJAMA_ID;dropped++;placed++;break;}
+      if(!placed) break;
+    }
+  }
+  _isGameOver(){
+    for(let r=0;r<VS;r++) for(let c=0;c<COLS;c++) if(this.field[r][c]) return true;
+    return false;
+  }
+  _land(){
+    const p=this.current; const[sr,sc]=this._subPos(p);
+    if(p.row>=0&&p.row<ROWS) this.field[p.row][p.col]=p.main;
+    if(sr>=0&&sr<ROWS)        this.field[sr][sc]=p.sub;
+    this._gravity();
+    this.lastSteps=[]; this.lastAttack=0; this.chain=0; this.justLanded=true;
+    this._process();
+    if(this._isGameOver()){this.gameOver=true;return;}
+    if(this.ojamaQueue>0){
+      this._dropOjama(); this._gravity();
+      if(this._isGameOver()){this.gameOver=true;return;}
+    }
+    this.current=this.nextPiece; this.nextPiece=this._spawn();
+  }
+  _ghostRow(){
+    let p={...this.current};
+    while(true){const np={...p,row:p.row+1};if(this._valid(np))p=np;else break;}
+    return p.row;
+  }
+  toDict(){
+    const sub=this._subPos(this.current);
+    const gr=this._ghostRow();
+    const gs=this._subPos({...this.current,row:gr});
+    return{
+      field:this.field,score:this.score,game_over:this.gameOver,chain:this.chain,
+      current:this.current,sub_pos:sub,next:this.nextPiece,
+      ghost_row:gr,ghost_sub:gs,chain_steps:this.lastSteps,
+      landed:this.justLanded,ojama_queue:this.ojamaQueue,
+    };
+  }
+}
+
+// ══════════════════════════════════════════════
+// GameManager
+// ══════════════════════════════════════════════
+class GameManager {
+  constructor(){ this.p1=new GameState(); this.p2=new GameState(); this.winner=null; this.mode='1p'; }
+  reset(mode){
+    if(mode) this.mode=mode;
+    this.p1=new GameState(); this.p2=new GameState(); this.winner=null;
+  }
+  processOjama(player){
+    const att=player==='p1'?this.p1:this.p2;
+    const def=player==='p1'?this.p2:this.p1;
+    if(!att.justLanded||att.lastAttack===0) return;
+    let oj=Math.floor(att.lastAttack/OJAMA_RATE); if(!oj) return;
+    const cancel=Math.min(oj,att.ojamaQueue);
+    att.ojamaQueue-=cancel; oj-=cancel; def.ojamaQueue+=oj;
+  }
+  checkWinner(){
+    if(this.winner) return;
+    if(this.p1.gameOver&&this.p2.gameOver) this.winner='draw';
+    else if(this.p1.gameOver) this.winner='p2';
+    else if(this.p2.gameOver) this.winner='p1';
+  }
+  toDict(){
+    return{p1:this.p1.toDict(),p2:this.p2.toDict(),winner:this.winner,mode:this.mode};
+  }
+}
+
+// ══════════════════════════════════════════════
+// 状態
+// ══════════════════════════════════════════════
+const manager=new GameManager();
+let gameMode=null, fullState=null, paused=false;
+
+const PR={
+  p1:{dropTimer:null,isAnimating:false,gravityBusy:false,lastMoveMs:0},
+  p2:{dropTimer:null,isAnimating:false,gravityBusy:false,lastMoveMs:0},
+};
+
+const CTX={};
+function initCtx(){
+  CTX['1p']       =document.getElementById('field-1p').getContext('2d');
+  CTX['next-1p']  =document.getElementById('next-canvas').getContext('2d');
+  CTX['next-1p-m']=document.getElementById('next-canvas-m').getContext('2d');
+  CTX['p1']       =document.getElementById('field-p1').getContext('2d');
+  CTX['next-p1']  =document.getElementById('next-p1').getContext('2d');
+  CTX['p2']       =document.getElementById('field-p2').getContext('2d');
+  CTX['next-p2']  =document.getElementById('next-p2').getContext('2d');
+}
+function getGS(pk){ return pk==='p1'?manager.p1:manager.p2; }
+
+// ══════════════════════════════════════════════
+// 描画ユーティリティ
+// ══════════════════════════════════════════════
+function rrPath(ctx,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function drawSmile(ctx,cx,cy,r){
+  ctx.fillStyle='#333';
+  ctx.beginPath();ctx.arc(cx-r*.32,cy,r*.11,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(cx+r*.32,cy,r*.11,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#333';ctx.lineWidth=Math.max(1,r*.13);ctx.lineCap='round';
+  ctx.beginPath();ctx.arc(cx,cy+r*.22,r*.27,0.1*Math.PI,0.9*Math.PI);ctx.stroke();
+}
+function drawCap(ctx,cx,y,sz,fill,edge){
+  rrPath(ctx,cx-sz*.22,y+sz*.02,sz*.44,sz*.19,sz*.09);
+  ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=1;ctx.stroke();
+}
+function drawMipon(ctx,x,y,sz){
+  const cx=x+sz/2,bx=cx-sz*.41,by=y+sz*.17,bw=sz*.82,bh=sz*.77,br=sz*.11;
+  drawCap(ctx,cx,y,sz,'#f0c030','#b89010');
+  ctx.save();rrPath(ctx,bx,by,bw,bh,br);ctx.clip();
+  ctx.fillStyle='#7a3a12';ctx.fillRect(bx,by,bw,bh);
+  ctx.fillStyle='#fff';ctx.fillRect(bx,by+bh*.28,bw,bh*.40);
+  ctx.fillStyle='#e07020';ctx.fillRect(bx,by+bh*.68,bw,bh*.32);
+  ctx.restore();
+  rrPath(ctx,bx,by,bw,bh,br);ctx.strokeStyle='#4a2008';ctx.lineWidth=1.5;ctx.stroke();
+  drawSmile(ctx,cx,by+bh*.50,sz*.14);
+}
+function drawKantan(ctx,x,y,sz){
+  const cx=x+sz/2,bx=cx-sz*.41,by=y+sz*.17,bw=sz*.82,bh=sz*.77,br=sz*.11;
+  drawCap(ctx,cx,y,sz,'#e8d060','#c0a820');
+  ctx.save();rrPath(ctx,bx,by,bw,bh,br);ctx.clip();
+  ctx.fillStyle='#e8c840';ctx.fillRect(bx,by,bw,bh*.25);
+  ctx.fillStyle='#f5f0e0';ctx.fillRect(bx,by+bh*.25,bw,bh*.42);
+  ctx.fillStyle='#d4a030';ctx.fillRect(bx,by+bh*.67,bw,bh*.33);
+  ctx.restore();
+  rrPath(ctx,bx,by,bw,bh,br);ctx.strokeStyle='#9a7010';ctx.lineWidth=1.5;ctx.stroke();
+  drawSmile(ctx,cx,by+bh*.47,sz*.14);
+}
+function drawOikatsuo(ctx,x,y,sz){
+  const cx=x+sz/2,bx=cx-sz*.41,by=y+sz*.17,bw=sz*.82,bh=sz*.77,br=sz*.11;
+  drawCap(ctx,cx,y,sz,'#e05820','#b03810');
+  ctx.save();rrPath(ctx,bx,by,bw,bh,br);ctx.clip();
+  ctx.fillStyle='#3a1a08';ctx.fillRect(bx,by,bw,bh);
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+bw*.58,by);ctx.lineTo(bx,by+bh*.68);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e06010';
+  ctx.beginPath();ctx.moveTo(bx+bw*.58,by);ctx.lineTo(bx+bw*.72,by);ctx.lineTo(bx+bw*.14,by+bh*.68);ctx.lineTo(bx,by+bh*.68);ctx.closePath();ctx.fill();
+  ctx.restore();
+  rrPath(ctx,bx,by,bw,bh,br);ctx.strokeStyle='#1a0804';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#d4a020';ctx.beginPath();ctx.arc(bx+bw*.73,by+bh*.50,sz*.12,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#8a6010';ctx.lineWidth=1;ctx.stroke();
+  drawSmile(ctx,bx+bw*.28,by+bh*.38,sz*.12);
+}
+function drawPonzu(ctx,x,y,sz){
+  const cx=x+sz/2,bx=cx-sz*.41,by=y+sz*.17,bw=sz*.82,bh=sz*.77,br=sz*.11;
+  drawCap(ctx,cx,y,sz,'#c8d840','#9aaa20');
+  ctx.save();rrPath(ctx,bx,by,bw,bh,br);ctx.clip();
+  ctx.fillStyle='#f8f8f0';ctx.fillRect(bx,by,bw,bh*.72);
+  ctx.fillStyle='#40aa40';ctx.fillRect(bx,by+bh*.72,bw,bh*.28);
+  ctx.restore();
+  rrPath(ctx,bx,by,bw,bh,br);ctx.strokeStyle='#306830';ctx.lineWidth=1.5;ctx.stroke();
+  drawSmile(ctx,cx,by+bh*.42,sz*.14);
+}
+function drawOnigiri(ctx,x,y,sz){
+  const cx=x+sz/2,tx=cx,ty=y+sz*.04;
+  const blx=x+sz*.06,brx=x+sz*.94,bby=y+sz*.92;
+  function triPath(){
+    ctx.beginPath();ctx.moveTo(tx,ty);
+    ctx.quadraticCurveTo(brx,ty+(bby-ty)*.28,brx,bby);
+    ctx.quadraticCurveTo(cx,bby+sz*.04,blx,bby);
+    ctx.quadraticCurveTo(blx,ty+(bby-ty)*.28,tx,ty);ctx.closePath();
+  }
+  ctx.save();triPath();ctx.clip();
+  ctx.fillStyle='#f8f8f0';ctx.fillRect(x,y,sz,sz);
+  ctx.fillStyle='#1c1c1c';ctx.fillRect(x,y+sz*.60,sz,sz);
+  ctx.fillStyle='#4a9a4a';
+  [[cx-sz*.18,y+sz*.22],[cx+sz*.08,y+sz*.17],[cx-.02*sz,y+sz*.37],[cx+sz*.20,y+sz*.29]]
+    .forEach(([fx,fy])=>ctx.fillRect(fx,fy,sz*.07,sz*.05));
+  ctx.restore();
+  triPath();ctx.strokeStyle='#222';ctx.lineWidth=2;ctx.stroke();
+  drawSmile(ctx,cx,y+sz*.45,sz*.14);
+}
+function drawPuyo(ctx,x,y,ci,alpha=1,sz=CELL_1P){
+  if(!ci) return;
+  ctx.save();ctx.globalAlpha=alpha;
+  switch(ci){
+    case 1:drawMipon(ctx,x,y,sz);break;
+    case 2:drawKantan(ctx,x,y,sz);break;
+    case 3:drawOikatsuo(ctx,x,y,sz);break;
+    case 4:drawPonzu(ctx,x,y,sz);break;
+    case 6:drawOnigiri(ctx,x,y,sz);break;
+  }
+  ctx.restore();
+}
+function drawPuyoAt(ctx,cell,r,c,ci,alpha,scale){
+  if(r<VS||!ci) return;
+  const px=c*cell+cell/2,py=(r-VS)*cell+cell/2;
+  ctx.save();ctx.translate(px,py);ctx.scale(scale,scale);
+  drawPuyo(ctx,-cell/2,-cell/2,ci,alpha,cell);ctx.restore();
+}
+function drawGrid(ctx,cell){
+  ctx.strokeStyle='#f0ddc0';ctx.lineWidth=.7;
+  for(let r=0;r<=VIS_ROWS;r++){ctx.beginPath();ctx.moveTo(0,r*cell);ctx.lineTo(COLS*cell,r*cell);ctx.stroke();}
+  for(let c=0;c<=COLS;c++){ctx.beginPath();ctx.moveTo(c*cell,0);ctx.lineTo(c*cell,VIS_ROWS*cell);ctx.stroke();}
+}
+function drawFieldData(ctx,cell,fd){
+  ctx.fillStyle='#fffdf5';ctx.fillRect(0,0,COLS*cell,VIS_ROWS*cell);
+  drawGrid(ctx,cell);
+  for(let r=VS;r<VS+VIS_ROWS;r++)
+    for(let c=0;c<COLS;c++)
+      if(fd[r][c]) drawPuyo(ctx,c*cell,(r-VS)*cell,fd[r][c],1,cell);
+}
+function drawFieldState(ctx,cell,s){
+  drawFieldData(ctx,cell,s.field);
+  if(s.game_over) return;
+  const cur=s.current,sub=s.sub_pos,gr=s.ghost_row,gs=s.ghost_sub;
+  if(gr>=VS)     drawPuyo(ctx,cur.col*cell,(gr-VS)*cell,   cur.main,.20,cell);
+  if(gs[0]>=VS)  drawPuyo(ctx,gs[1]*cell, (gs[0]-VS)*cell,cur.sub, .20,cell);
+  if(cur.row>=VS) drawPuyo(ctx,cur.col*cell,(cur.row-VS)*cell,cur.main,1,cell);
+  if(sub[0]>=VS)  drawPuyo(ctx,sub[1]*cell,(sub[0]-VS)*cell, cur.sub, 1,cell);
+}
+function drawNext(ctx,cell,s){
+  const W=cell*2+4,sz=cell*.92,pad=(W-sz)/2;
+  ctx.clearRect(0,0,W,W*2);
+  drawPuyo(ctx,pad,2,s.next.sub,1,sz);
+  drawPuyo(ctx,pad,2+sz+4,s.next.main,1,sz);
+}
+function drawChainText(ctx,cell,chainNum,ta){
+  ctx.save();ctx.globalAlpha=ta;
+  ctx.font=`bold ${Math.round(cell*.9)}px "Yu Gothic","Segoe UI",sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const cx=COLS*cell/2,cy=VIS_ROWS*cell/2;
+  ctx.lineWidth=7;ctx.strokeStyle='rgba(0,0,0,.85)';
+  ctx.strokeText(`${chainNum}連鎖!!`,cx,cy);
+  ctx.fillStyle=CHAIN_COL[Math.min(chainNum,CHAIN_COL.length-1)];
+  ctx.fillText(`${chainNum}連鎖!!`,cx,cy);
+  ctx.restore();
+}
+
+// ══════════════════════════════════════════════
+// レンダリング
+// ══════════════════════════════════════════════
+function renderAll(){
+  if(!fullState) return;
+  if(gameMode==='1p'){
+    drawFieldState(CTX['1p'],CELL_1P,fullState.p1);
+    drawNext(CTX['next-1p'],CELL_1P,fullState.p1);
+    drawNext(CTX['next-1p-m'],32,fullState.p1);
+    const sc=fullState.p1.score.toLocaleString(),ch=fullState.p1.chain;
+    document.getElementById('score-1p').textContent=sc;
+    document.getElementById('chain-1p').textContent=ch;
+    document.getElementById('score-1p-m').textContent=sc;
+    document.getElementById('chain-1p-m').textContent=ch;
+    if(fullState.p1.game_over) showOverlay('1p','gameOver');
+  } else {
+    drawFieldState(CTX['p1'],CELL_2P,fullState.p1);
+    drawFieldState(CTX['p2'],CELL_2P,fullState.p2);
+    drawNext(CTX['next-p1'],CELL_2P,fullState.p1);
+    drawNext(CTX['next-p2'],CELL_2P,fullState.p2);
+    document.getElementById('score-p1').textContent=fullState.p1.score.toLocaleString();
+    document.getElementById('chain-p1').textContent=fullState.p1.chain;
+    const oq1=fullState.p1.ojama_queue;
+    document.getElementById('ojama-p1').textContent=
+      oq1>0?'🔳'.repeat(Math.min(oq1,5))+(oq1>5?`+${oq1-5}`:''):'0';
+    document.getElementById('score-p2').textContent=fullState.p2.score.toLocaleString();
+    document.getElementById('chain-p2').textContent=fullState.p2.chain;
+    const oq2=fullState.p2.ojama_queue;
+    document.getElementById('ojama-p2').textContent=
+      oq2>0?'🔳'.repeat(Math.min(oq2,5))+(oq2>5?`+${oq2-5}`:''):'0';
+    // VSパネル（お互いのおじゃま数）
+    document.getElementById('oj-p1').textContent=oq1||'0';
+    document.getElementById('oj-p2').textContent=oq2||'0';
+    if(fullState.winner) showOverlay('2p',fullState.winner);
+  }
+}
+
+// ══════════════════════════════════════════════
+// 連鎖アニメーション
+// ══════════════════════════════════════════════
+const FLASH_MS=320,POP_MS=240,SETTLE_MS=120,STEP_MS=FLASH_MS+POP_MS+SETTLE_MS;
+
+function animateStep(ctx,cell,step,nextSnap){
+  return new Promise(resolve=>{
+    const{snap,cleared,chain_num}=step,start=performance.now();
+    function tick(now){
+      const e=now-start;
+      if(e<FLASH_MS){
+        drawFieldData(ctx,cell,snap);
+        const t=e/FLASH_MS,pulse=.5+.5*Math.sin(t*Math.PI*7),sc=1+.20*pulse;
+        for(const[r,c]of cleared){
+          if(r<VS) continue;
+          drawPuyoAt(ctx,cell,r,c,snap[r][c],1,sc);
+          const px=c*cell+cell/2,py=(r-VS)*cell+cell/2;
+          ctx.save();ctx.globalAlpha=.55*pulse;ctx.fillStyle='white';
+          ctx.beginPath();ctx.arc(px,py,(cell/2-1.5)*sc,0,Math.PI*2);ctx.fill();ctx.restore();
+        }
+      } else if(e<FLASH_MS+POP_MS){
+        const t=(e-FLASH_MS)/POP_MS,sc=1+t*1.5,al=1-t;
+        drawFieldData(ctx,cell,snap);
+        for(const[r,c]of cleared){
+          if(r<VS) continue;
+          const px=c*cell,py=(r-VS)*cell;
+          ctx.fillStyle='#fffdf5';ctx.fillRect(px,py,cell,cell);
+          ctx.strokeStyle='#f0ddc0';ctx.lineWidth=.7;ctx.strokeRect(px+.25,py+.25,cell-.5,cell-.5);
+        }
+        for(const[r,c]of cleared) drawPuyoAt(ctx,cell,r,c,snap[r][c],al,sc);
+        ctx.save();
+        for(const[r,c]of cleared){
+          if(r<VS) continue;
+          const px=c*cell+cell/2,py=(r-VS)*cell+cell/2;
+          for(let i=0;i<6;i++){
+            const ang=(i/6)*Math.PI*2,dist=t*cell*.75;
+            ctx.globalAlpha=(1-t)*.65;ctx.fillStyle=C_FILL[snap[r][c]]||'#aaa';
+            ctx.beginPath();ctx.arc(px+Math.cos(ang)*dist,py+Math.sin(ang)*dist,(1-t)*5.5,0,Math.PI*2);ctx.fill();
+          }
+        }
+        ctx.restore();
+      } else {
+        const finalField=nextSnap||(fullState&&fullState[PR._curPlayer]?.field)||snap;
+        drawFieldData(ctx,cell,finalField);
+      }
+      const fi=FLASH_MS*.35;
+      let ta=e<fi?e/fi:e<FLASH_MS+POP_MS?1:1-(e-FLASH_MS-POP_MS)/SETTLE_MS;
+      drawChainText(ctx,cell,chain_num,Math.max(0,Math.min(1,ta)));
+      if(e<STEP_MS) requestAnimationFrame(tick); else resolve();
+    }
+    requestAnimationFrame(tick);
+  });
+}
+async function playChainAnim(ctx,cell,ps,playerKey){
+  const steps=ps.chain_steps;
+  if(!steps||!steps.length) return;
+  PR[playerKey].isAnimating=true;
+  stopDrop(playerKey);
+  for(let i=0;i<steps.length;i++){
+    sfxPop(steps[i].chain_num);
+    await animateStep(ctx,cell,steps[i],i+1<steps.length?steps[i+1].snap:null);
+  }
+  PR[playerKey].isAnimating=false;
+}
+
+// ══════════════════════════════════════════════
+// Audio
+// ══════════════════════════════════════════════
+let audioCtx=null,audioReady=false,muted=false,bgmActive=false,bgmTimer=null,bgmNext=0;
+const BPM=152,BEAT=60/BPM;
+const N={C3:130.81,G3:196,A3:220,C4:261.63,D4:293.66,E4:329.63,F4:349.23,
+         G4:392,A4:440,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880};
+const MEL=[[N.E5,.5],[N.G5,.5],[N.A5,.5],[N.G5,.5],[N.E5,.5],[N.C5,.5],[N.D5,.5],[N.E5,.5],
+           [N.F5,.5],[N.E5,.5],[N.D5,.5],[N.C5,.5],[N.D5,.5],[N.E5,.5],[N.D5,1],
+           [N.E5,.5],[N.G5,.5],[N.A5,.5],[N.G5,.5],[N.E5,.5],[N.C5,.5],[N.E5,.5],[N.G5,.5],
+           [N.A5,.5],[N.G5,.5],[N.F5,.5],[N.E5,.5],[N.C5,2]];
+const BASS=[[N.C3,1],[N.G3,1],[N.A3,1],[N.G3,1],[174.61,1],[N.C3,1],[N.G3,1],[N.E4,1],
+            [N.C3,1],[N.G3,1],[N.A3,1],[N.G3,1],[174.61,1],[N.G3,1],[N.C3,2]];
+function initAudio(){
+  if(audioReady) return;
+  try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioReady=true;startBGM();}catch(e){}
+}
+function nt(f,t,d,type='square',v=.08){
+  if(!audioCtx||muted) return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.connect(g);g.connect(audioCtx.destination);o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v*.8,t+d*.75);g.gain.linearRampToValueAtTime(.0001,t+d);
+  o.start(t);o.stop(t+d+.01);
+}
+function startBGM(){if(!audioCtx||bgmActive)return;bgmActive=true;bgmNext=audioCtx.currentTime+.1;scheduleBGM();}
+function stopBGM(){bgmActive=false;if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null;}}
+function scheduleBGM(){
+  if(!bgmActive||!audioCtx||muted) return;
+  const ld=MEL.reduce((s,[,b])=>s+b,0)*BEAT;
+  let t=bgmNext;
+  for(const[f,b]of MEL){nt(f,t,b*BEAT*.82,'square',.008);t+=b*BEAT;}
+  t=bgmNext;
+  for(const[f,b]of BASS){nt(f,t,b*BEAT*.65,'triangle',.008);t+=b*BEAT;}
+  bgmNext+=ld;
+  bgmTimer=setTimeout(scheduleBGM,Math.max(0,(bgmNext-audioCtx.currentTime-.3)*1000));
+}
+function sfxMove(){if(!audioCtx||muted)return;nt(880,audioCtx.currentTime,.04,'square',.06);}
+function sfxRot(){
+  if(!audioCtx||muted) return;
+  const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.connect(g);g.connect(audioCtx.destination);o.type='sine';
+  o.frequency.setValueAtTime(440,t);o.frequency.exponentialRampToValueAtTime(660,t+.07);
+  g.gain.setValueAtTime(.10,t);g.gain.linearRampToValueAtTime(.0001,t+.08);o.start(t);o.stop(t+.09);
+}
+function sfxLand(){
+  if(!audioCtx||muted) return;
+  const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.connect(g);g.connect(audioCtx.destination);o.type='sine';
+  o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(80,t+.14);
+  g.gain.setValueAtTime(.14,t);g.gain.linearRampToValueAtTime(.0001,t+.15);o.start(t);o.stop(t+.16);
+}
+const CHAIN_WORDS=['','ミ','ミツ','ミツカ','ミツカン','みんなだいすきミツカン'];
+function sfxPop(chain){
+  if(muted) return;
+  if(window.speechSynthesis){
+    speechSynthesis.cancel();
+    const utt=new SpeechSynthesisUtterance(CHAIN_WORDS[Math.min(chain,CHAIN_WORDS.length-1)]);
+    utt.lang='ja-JP';utt.rate=1.2;utt.pitch=1.4;utt.volume=0.95;
+    speechSynthesis.speak(utt);
+  }
+  if(!audioCtx) return;
+  const t=audioCtx.currentTime,n=Math.min(chain,6);
+  for(let i=0;i<n;i++){
+    const d=i*.06,f=460+chain*90+i*55,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.connect(g);g.connect(audioCtx.destination);o.type='sine';
+    o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(f*1.55,t+d+.16);
+    g.gain.setValueAtTime(.03,t+d);g.gain.linearRampToValueAtTime(.0001,t+d+.20);o.start(t+d);o.stop(t+d+.21);
+  }
+}
+function sfxGameOver(){
+  if(!audioCtx||muted) return;
+  [N.G4,N.F4,N.D4,N.C4].forEach((f,i)=>nt(f,audioCtx.currentTime+i*.22,.28,'square',.10));
+}
+function toggleMute(){
+  muted=!muted;
+  const label=muted?'♪OFF':'♪ON';
+  ['mute-btn','mute-btn-m','tc1-mute','tc2-mute'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.textContent=label;
+  });
+  if(!muted&&audioCtx&&bgmActive){bgmNext=audioCtx.currentTime+.1;scheduleBGM();}
+}
+
+// ══════════════════════════════════════════════
+// アクション（直接 GameState を操作）
+// ══════════════════════════════════════════════
+function doAction(gs,action){
+  if(gs.gameOver) return;
+  gs.justLanded=false;
+  switch(action){
+    case 'left':         gs.moveLeft();break;
+    case 'right':        gs.moveRight();break;
+    case 'down':         gs.moveDown();break;
+    case 'hard_drop':    gs.hardDrop();break;
+    case 'rotate_right': gs.rotateRight();break;
+    case 'rotate_left':  gs.rotateLeft();break;
+  }
+}
+function sendMove(playerKey,action){
+  const pr=PR[playerKey];
+  if(pr.isAnimating||paused) return;
+  const gs=gameMode==='1p'?manager.p1:getGS(playerKey);
+  if(!gs||gs.gameOver) return;
+  const now=performance.now();
+  if(now-pr.lastMoveMs<50) return;
+  pr.lastMoveMs=now;
+  if(action==='left'||action==='right') sfxMove();
+  if(action==='rotate_left'||action==='rotate_right') sfxRot();
+  doAction(gs,action);
+  fullState=manager.toDict(); renderAll();
+}
+async function sendGravity(playerKey,action){
+  const pr=PR[playerKey];
+  if(pr.isAnimating||paused||pr.gravityBusy) return;
+  const gs=gameMode==='1p'?manager.p1:getGS(playerKey);
+  if(!gs||gs.gameOver) return;
+  pr.gravityBusy=true;
+  try{
+    doAction(gs,action);
+    if(gameMode==='2p'&&gs.justLanded){
+      manager.processOjama(playerKey); manager.checkWinner();
+    }
+    const ns=manager.toDict();
+    const ps=gameMode==='1p'?ns.p1:ns[playerKey];
+    const ctx=gameMode==='1p'?CTX['1p']:CTX[playerKey];
+    const cell=gameMode==='1p'?CELL_1P:CELL_2P;
+    fullState=ns; PR._curPlayer=playerKey;
+    if(ps.landed&&ps.chain_steps&&ps.chain_steps.length>0){
+      await playChainAnim(ctx,cell,ps,playerKey);
+      if(!ps.game_over) startDrop(playerKey);
+    } else if(ps.landed&&!ps.game_over){
+      sfxLand();
+    }
+    renderAll();
+    if(ps.game_over) sfxGameOver();
+  }catch(e){console.error(e);}
+  finally{pr.gravityBusy=false;}
+}
+
+// ══════════════════════════════════════════════
+// タイマー
+// ══════════════════════════════════════════════
+function startDrop(pk){ stopDrop(pk); PR[pk].dropTimer=setInterval(()=>sendGravity(pk,'down'),1200); }
+function stopDrop(pk){ if(PR[pk].dropTimer){clearInterval(PR[pk].dropTimer);PR[pk].dropTimer=null;} }
+function startAllDrops(){ if(gameMode==='1p') startDrop('p1'); else{startDrop('p1');startDrop('p2');} }
+function stopAllDrops(){ stopDrop('p1'); stopDrop('p2'); }
+
+// ══════════════════════════════════════════════
+// ポーズ
+// ══════════════════════════════════════════════
+function togglePause(){
+  if(!fullState||fullState.winner) return;
+  paused=!paused;
+  if(paused){
+    stopAllDrops();
+    const drawPause=(ctx,cell)=>{
+      ctx.save();ctx.fillStyle='rgba(255,240,200,.72)';ctx.fillRect(0,0,COLS*cell,VIS_ROWS*cell);
+      ctx.font=`bold ${cell}px "Yu Gothic",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.lineWidth=6;ctx.strokeStyle='rgba(255,200,100,.9)';ctx.strokeText('PAUSE',COLS*cell/2,VIS_ROWS*cell/2);
+      ctx.fillStyle='#e06010';ctx.fillText('PAUSE',COLS*cell/2,VIS_ROWS*cell/2);ctx.restore();
+    };
+    if(gameMode==='1p') drawPause(CTX['1p'],CELL_1P);
+    else{drawPause(CTX['p1'],CELL_2P);drawPause(CTX['p2'],CELL_2P);}
+  } else {
+    renderAll(); startAllDrops();
+  }
+}
+
+// ══════════════════════════════════════════════
+// オーバーレイ
+// ══════════════════════════════════════════════
+function showOverlay(mode,result){
+  const ov=document.getElementById('overlay');
+  const title=document.getElementById('ov-title');
+  const sub=document.getElementById('ov-sub');
+  if(mode==='1p'){
+    title.textContent='GAME OVER'; title.className='';
+    sub.textContent=`スコア: ${fullState.p1.score.toLocaleString()}`;
+  } else {
+    if(result==='p1'){title.textContent='P1 WIN!';title.className='win-p1';}
+    else if(result==='p2'){title.textContent='P2 WIN!';title.className='win-p2';}
+    else{title.textContent='DRAW';title.className='win-draw';}
+    sub.textContent=`P1: ${fullState.p1.score.toLocaleString()} / P2: ${fullState.p2.score.toLocaleString()}`;
+  }
+  stopAllDrops(); ov.classList.add('show');
+}
+function retryGame(){ document.getElementById('overlay').classList.remove('show'); startGame(gameMode); }
+function goHome(){
+  document.getElementById('overlay').classList.remove('show');
+  stopAllDrops(); paused=false; gameMode=null; fullState=null;
+  document.getElementById('game-1p').style.display='none';
+  document.getElementById('game-2p').style.display='none';
+  document.getElementById('top-screen').style.display='block';
+}
+
+// ══════════════════════════════════════════════
+// モード開始
+// ══════════════════════════════════════════════
+function startGame(mode){
+  paused=false; gameMode=mode;
+  document.getElementById('top-screen').style.display='none';
+  document.getElementById('game-1p').style.display=mode==='1p'?'flex':'none';
+  document.getElementById('game-2p').style.display=mode==='2p'?'flex':'none';
+  stopAllDrops();
+  manager.reset(mode);
+  fullState=manager.toDict();
+  renderAll(); startAllDrops(); initAudio();
+  if(audioCtx&&!bgmActive) startBGM();
+}
+
+// ══════════════════════════════════════════════
+// キーボード（主に1P用）
+// ══════════════════════════════════════════════
+const KEYS_1P={
+  'ArrowLeft':{pk:'p1',a:'left'},'ArrowRight':{pk:'p1',a:'right'},
+  'ArrowDown':{pk:'p1',a:'down'},'Backspace':{pk:'p1',a:'rotate_left'},' ':{pk:'p1',a:'rotate_right'},
+};
+const KEYS_2P={
+  'Control':{pk:'p1',a:'left'},'Alt':{pk:'p1',a:'right'},
+  'Tab':{pk:'p1',a:'down'},'z':{pk:'p1',a:'rotate_right'},'Z':{pk:'p1',a:'rotate_right'},
+  'ArrowLeft':{pk:'p2',a:'left'},'ArrowRight':{pk:'p2',a:'right'},
+  'ArrowDown':{pk:'p2',a:'down'},'Backspace':{pk:'p2',a:'rotate_left'},' ':{pk:'p2',a:'rotate_right'},
+};
+const MOVE_KEYS_1P=['ArrowLeft','ArrowRight','ArrowDown'];
+const MOVE_KEYS_2P=['Control','Alt','Tab','ArrowLeft','ArrowRight','ArrowDown'];
+const PREVENT=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' ','Backspace','Control','Shift','Alt','End','Tab'];
+const heldKeys={},holdTimers={};
+function onKey(key){
+  if(!gameMode) return;
+  if(key==='p'||key==='P'){togglePause();return;}
+  if(paused) return;
+  const map=gameMode==='1p'?KEYS_1P:KEYS_2P;
+  const bind=map[key]; if(!bind) return;
+  const{pk,a}=bind;
+  if(a==='down'||a==='hard_drop') sendGravity(pk,a); else sendMove(pk,a);
+}
+document.addEventListener('keydown',e=>{
+  initAudio();
+  if(PREVENT.includes(e.key)) e.preventDefault();
+  if(heldKeys[e.key]) return;
+  heldKeys[e.key]=true; onKey(e.key);
+  const rep=gameMode==='1p'?MOVE_KEYS_1P:MOVE_KEYS_2P;
+  if(rep.includes(e.key)){
+    holdTimers[e.key]=setTimeout(()=>{
+      holdTimers[e.key]=setInterval(()=>onKey(e.key),50);
+    },170);
+  }
+});
+document.addEventListener('keyup',e=>{
+  heldKeys[e.key]=false;
+  if(holdTimers[e.key]){clearTimeout(holdTimers[e.key]);clearInterval(holdTimers[e.key]);delete holdTimers[e.key];}
+});
+
+// ══════════════════════════════════════════════
+// タッチ操作
+// ══════════════════════════════════════════════
+let touchHoldTimer=null;
+function startTouchAction(pk,action){
+  initAudio();
+  if(!gameMode||paused) return;
+  const isGrav=(action==='down'||action==='hard_drop');
+  if(isGrav) sendGravity(pk,action); else sendMove(pk,action);
+  if(action==='left'||action==='right'||action==='down'){
+    touchHoldTimer=setTimeout(()=>{
+      touchHoldTimer=setInterval(()=>{
+        if(isGrav) sendGravity(pk,action); else sendMove(pk,action);
+      },80);
+    },200);
+  }
+}
+function stopTouchAction(){
+  if(touchHoldTimer){clearTimeout(touchHoldTimer);clearInterval(touchHoldTimer);touchHoldTimer=null;}
+}
+function bindTouch(id,pk,action){
+  const el=document.getElementById(id); if(!el) return;
+  el.addEventListener('touchstart',e=>{e.preventDefault();startTouchAction(pk,action);},{passive:false});
+  el.addEventListener('touchend',  e=>{e.preventDefault();stopTouchAction();},{passive:false});
+  el.addEventListener('touchcancel',e=>{e.preventDefault();stopTouchAction();},{passive:false});
+  el.addEventListener('mousedown', ()=>startTouchAction(pk,action));
+  el.addEventListener('mouseup',   ()=>stopTouchAction());
+  el.addEventListener('mouseleave',()=>stopTouchAction());
+}
+
+// ══════════════════════════════════════════════
+// 初期化
+// ══════════════════════════════════════════════
+initCtx();
+
+// 1P タッチ
+bindTouch('tc-left',  'p1','left');
+bindTouch('tc-right', 'p1','right');
+bindTouch('tc-down',  'p1','down');
+bindTouch('tc-rotL',  'p1','rotate_left');
+bindTouch('tc-rotR',  'p1','rotate_right');
+
+// 2P P1 タッチ（画面下）
+bindTouch('tc1-left', 'p1','left');
+bindTouch('tc1-right','p1','right');
+bindTouch('tc1-down', 'p1','down');
+bindTouch('tc1-rotL', 'p1','rotate_left');
+bindTouch('tc1-rotR', 'p1','rotate_right');
+
+// 2P P2 タッチ（画面上・p2-area で 180度回転済み）
+bindTouch('tc2-left', 'p2','left');
+bindTouch('tc2-right','p2','right');
+bindTouch('tc2-down', 'p2','down');
+bindTouch('tc2-rotL', 'p2','rotate_left');
+bindTouch('tc2-rotR', 'p2','rotate_right');
+</script>
+</body>
+</html>
